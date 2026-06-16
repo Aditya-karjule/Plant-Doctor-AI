@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plant Doctor AI</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f7f2;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .container {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 580px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1a2e1a;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      background: #e6f4e6;
+      color: #2d6a2d;
+      border-radius: 20px;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 1.25rem;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+    .tag {
+      font-size: 13px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #d1e8d1;
+      background: #f0f9f0;
+      color: #2d6a2d;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .tag:hover { background: #d6f0d6; }
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d0ddd0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      background: #fafcfa;
+      color: #1a2e1a;
+      outline: none;
+      transition: border 0.15s;
+    }
+    textarea:focus { border-color: #4a9a4a; }
+    button#diagnoseBtn {
+      margin-top: 12px;
+      padding: 10px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #2d6a2d;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button#diagnoseBtn:hover { background: #245824; }
+    button#diagnoseBtn:disabled { background: #999; cursor: not-allowed; }
+    #result { margin-top: 1.5rem; }
+    .result-card {
+      border: 1px solid #d0ddd0;
+      border-radius: 12px;
+      padding: 1.25rem;
+      background: white;
+    }
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .diagnosis-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a2e1a;
+    }
+    .severity-badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .severity-Low { background: #e6f4e6; color: #2d6a2d; }
+    .severity-Medium { background: #fff8e6; color: #8a6000; }
+    .severity-High { background: #fce8e8; color: #a03030; }
+    .cause { font-size: 13px; color: #555; margin-bottom: 1rem; }
+    .steps-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 8px;
+    }
+    .steps-list {
+      padding-left: 18px;
+      margin-bottom: 1rem;
+    }
+    .steps-list li {
+      font-size: 13px;
+      color: #333;
+      margin-bottom: 5px;
+    }
+    .prevention {
+      background: #f0f9f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #2d6a2d;
+    }
+    .error-msg { font-size: 13px; color: #a03030; margin-top: 10px; }
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <span style="font-size:22px;">🌿</span>
+    <h1>Plant Doctor AI</h1>
+    <span class="badge">for Ugaoo</span>
+  </div>
+  <p class="subtitle">Describe your plant's problem — get instant diagnosis & care steps.</p>
+
+  <div class="tags">
+    <button class="tag" onclick="fillTag('My money plant leaves are turning yellow and dropping')">🌿 Yellow leaves</button>
+    <button class="tag" onclick="fillTag('My succulent is soft and mushy at the base')">💧 Root rot</button>
+    <button class="tag" onclick="fillTag('My plant has small white powdery spots on the leaves')">🔵 White spots</button>
+    <button class="tag" onclick="fillTag('The tips of my snake plant are turning brown and dry')">🍂 Brown tips</button>
+  </div>
+
+  <textarea id="problemInput" rows="3"
+    placeholder="e.g. My peace lily leaves are drooping and the tips have gone brown..."></textarea>
+
+  <button id="diagnoseBtn" onclick="diagnose()">🩺 Diagnose My Plant</button>
+
+  <div id="result"></div>
+
+  <p class="footer">Built by Aditya Karjule &nbsp;·&nbsp; Python + Django + Gemini AI</p>
+</div>
+
+<script>
+  function fillTag(text) {
+    document.getElementById('problemInput').value = text;
+  }
+
+  async function diagnose() {
+    const problem = document.getElementById('problemInput').value.trim();
+    if (!problem) return;
+
+    const btn = document.getElementById('diagnoseBtn');
+    const result = document.getElementById('result');
+    btn.disabled = true;
+    btn.textContent = '⏳ Diagnosing...';
+    result.innerHTML = '';
+
+    try {
+      const res = await fetch('/diagnose/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ problem })
+      });
+
+      const json = await res.json();
+
+      if (!json.success) {
+        result.innerHTML = `<p class="error-msg">❌ ${json.error}</p>`;
+        return;
+      }
+
+      const d = json.data;
+      result.innerHTML = `
+        <div class="result-card">
+          <div class="result-header">
+            <span class="diagnosis-name">🔍 ${d.diagnosis}</span>
+            <span class="severity-badge severity-${d.severity}">${d.severity} severity</span>
+          </div>
+          <p class="cause">${d.cause}</p>
+          <p class="steps-label">Treatment steps</p>
+          <ol class="steps-list">
+            ${d.steps.map(s => `<li>${s}</li>`).join('')}
+          </ol>
+          <div class="prevention">🛡️ ${d.prevention}</div>
+        </div>
+      `;
+    } catch(e) {
+      result.innerHTML = `<p class="error-msg">❌ Something went wrong, try again.</p>`;
+    }
+
+    btn.disabled = false;
+    btn.textContent = '🩺 Diagnose My Plant';
+  }
+</script>
+</body>
+</html>
